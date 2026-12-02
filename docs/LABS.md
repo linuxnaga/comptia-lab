@@ -1,6 +1,14 @@
 # Lab Guide
 
-This guide documents the 10 labs that ship with SecOps Academy. Each lab entry covers the scenario, the SY0-701 domain it maps to, the objectives, the evidence files, the tools it simulates and a full solution walkthrough.
+SecOps Academy ships with **200 hands-on labs**. This page explains how labs work and lists every lab. Full write-ups (scenario, topology, evidence, objectives, hints and a spoiler-tagged solution walkthrough) live in one file per exam domain:
+
+- [1.0 General Security Concepts](labs/domain-1-general-concepts.md): 21 labs
+- [2.0 Threats, Vulnerabilities, and Mitigations](labs/domain-2-threats.md): 42 labs
+- [3.0 Security Architecture](labs/domain-3-architecture.md): 32 labs
+- [4.0 Security Operations](labs/domain-4-operations.md): 63 labs
+- [5.0 Security Program Management and Oversight](labs/domain-5-program-management.md): 42 labs
+
+Difficulty mix: Beginner 60 · Intermediate 81 · Incident Responder 59
 
 > **Spoiler warning:** the walkthroughs give every answer. Try each lab with the in-app hints first (each hint costs 15 XP).
 
@@ -16,6 +24,7 @@ To write your own labs, see [ADDING_CONTENT.md](ADDING_CONTENT.md).
   - **Remediation:** pick the best option in the Remediation tab.
 - Finishing every objective awards **+100 XP**, marks the lab completed and shows a debrief.
 - **Reset lab** clears the terminal state and objectives. You keep the completion status and any XP already earned.
+- Use the filters on the Labs tab (domain, difficulty, status, search) to find labs quickly.
 
 ### Built-in terminal commands (every lab)
 
@@ -25,725 +34,239 @@ To write your own labs, see [ADDING_CONTENT.md](ADDING_CONTENT.md).
 | `submit <answer>` | Answer a submit objective |
 | `ls` / `dir`, `cat` / `type`, `head`, `tail` | Read evidence files |
 | `grep [-i -v -c -n -o -w -E]`, `egrep`, `findstr [/i /v /n /c:]` | Search |
-| `wc`, `sort [-n -r -u]`, `uniq [-c -d -u]`, `awk '{print $N}'`, `cut -d -f` | Text processing, chained with `|` |
+| `wc`, `sort [-n -r -u -k N -t C]`, `uniq [-c -d -u]`, `awk '{print $N}'`, `cut -d -f` | Text processing, chained with `\|` |
 | `iptables -L/-S/-A/-I/-D/-P/-F` | Stateful host-firewall simulator, kept per lab |
 | `calc <expr>` | Calculator (risk maths) |
 
-Each lab also simulates its own scenario tools (nmap, openssl, tcpdump, netstat, certutil, dd and so on) with realistic output.
+Each lab also simulates its own scenario tools (nmap, openssl, tcpdump, netstat, certutil, dig, aws, dd and so on) with realistic output. Only the first command in a pipeline is matched against the lab's tools; the rest go through the built-in filters, so `grep ... | sort | uniq -c` works everywhere.
+
+## Scenario families
+
+Labs 001–010 are individually authored flagship scenarios. Labs 011–200 are built from scenario families; each family has ten hand-written variants with different hosts, evidence and answers:
+
+| Labs | Family | Domain |
+|---|---|---|
+| 011–020 | Certificate triage (expired, weak signature/key, SAN, chain, revocation, EKU) | 1 |
+| 021–030 | Hashing and integrity (password hashes, checksums, signatures, HMAC, key stretching, cipher suites) | 1 |
+| 031–040 | Insecure service reconnaissance | 2 |
+| 041–050 | Web server log attack analysis | 2 |
+| 051–060 | Phishing header analysis (SPF/DKIM/DMARC) | 2 |
+| 061–070 | Wireless attacks | 2 |
+| 071–080 | Host hardening findings | 3 |
+| 081–090 | Host firewall builds for server roles | 3 |
+| 091–100 | Cloud misconfiguration (simulated AWS CLI) | 3 |
+| 101–110 | Brute force and password spraying | 4 |
+| 111–120 | C2 beacon hunting | 4 |
+| 121–130 | Living-off-the-land binaries (LOLBins) | 4 |
+| 131–140 | DNS tunneling and sinkholing | 4 |
+| 141–150 | Lateral movement in Windows event logs | 4 |
+| 151–160 | Vulnerability scan triage | 4 |
+| 161–170 | Quantitative risk analysis (SLE/ARO/ALE) | 5 |
+| 171–180 | Breach evidence and notification deadlines | 5 |
+| 181–190 | Access recertification | 5 |
+| 191–200 | Business continuity (RPO/RTO) | 5 |
 
 ## Lab index
 
 | ID | Title | Domain | Difficulty | Est. |
 |---|---|---|---|---|
-| [LAB-001](#lab-001) | Recon: The Unregistered HMI on the Factory Floor | 2.0 Threats, Vulnerabilities, and Mitigations | Beginner | 12 min |
-| [LAB-002](#lab-002) | SSH Brute Force: Who Got In? | 4.0 Security Operations | Intermediate | 15 min |
-| [LAB-003](#lab-003) | PKI Triage: The Certificate That Fails the Audit | 1.0 General Security Concepts | Beginner | 12 min |
-| [LAB-004](#lab-004) | Hardening a Linux Jump Box | 3.0 Security Architecture | Intermediate | 18 min |
-| [LAB-005](#lab-005) | Beacon Hunt: C2 Traffic from a Finance Server | 4.0 Security Operations | Incident Responder | 22 min |
-| [LAB-006](#lab-006) | Web Log Forensics: Injection on the Storefront | 2.0 Threats, Vulnerabilities, and Mitigations | Intermediate | 16 min |
-| [LAB-007](#lab-007) | LOLBin Alert: certutil Pulled a Payload | 4.0 Security Operations | Intermediate | 15 min |
-| [LAB-008](#lab-008) | Perimeter Policy: Build a Default-Deny Host Firewall | 3.0 Security Architecture | Intermediate | 18 min |
-| [LAB-009](#lab-009) | Risk Register: Quantify the Ransomware Exposure | 5.0 Security Program Management and Oversight | Beginner | 14 min |
-| [LAB-010](#lab-010) | Breach Response: Evidence Integrity & Regulatory Clock | 5.0 Security Program Management and Oversight | Incident Responder | 22 min |
-
-Coverage: D1: 1 · D2: 2 · D3: 2 · D4: 3 · D5: 2
-
----
-
-## LAB-001
-
-### Recon: The Unregistered HMI on the Factory Floor
-
-- **Domain:** 2.0 Threats, Vulnerabilities, and Mitigations
-- **Difficulty:** Beginner · ~12 min
-- **Skills/tools:** nmap, discovery, insecure protocols, OT/ICS
-- **Prompt:** `analyst@kali:~$`
-
-**Scenario.** Change Advisory Board minutes mention a new Human-Machine Interface (HMI) was installed on the OT segment 10.10.20.0/24 last weekend, but nobody filed an asset record. You hold a signed Rules of Engagement for an authorized discovery scan. Find the unregistered device, fingerprint its services, and identify the cleartext remote administration protocol it exposes so engineering can harden it before the next audit.
-
-**Topology**
-
-```text
-              [ Corp LAN 10.10.0.0/16 ]
-                        |
-                 +--------------+
-                 |  fw-ot-01    |  (allows your scanner VLAN)
-                 +------+-------+
-                        |
-      ===========  OT VLAN 10.10.20.0/24  ===========
-        |           |          |          |          |
-     .1 gw      .10 PLC-A  .11 PLC-B  .12 SCADA   .30 historian
-                                                      |
-                                    ??? new HMI (not in assets.txt)
-```
-
-**Artifact: RoE excerpt**
-
-```text
-Scope: 10.10.20.0/24 only. Permitted: ICMP/ARP discovery, TCP connect & version scans, banner grabbing.
-Prohibited: exploitation, credential attacks, write operations to PLC registers.
-Window: 2026-12-02 13:00-17:00 UTC. Contact: ot-eng@corp.local
-```
-
-**Evidence files:** `assets.txt`, `roe.txt`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Perform host discovery (ping sweep) across 10.10.20.0/24. | Command |
-| 2 | Compare against assets.txt and run a service/version scan on the unregistered host. | Command |
-| 3 | Submit the TCP port of the cleartext remote-administration shell (submit <port>). | Submit |
-| 4 | Banner-grab that service to confirm the device identity without logging in. | Command |
-| 5 | Choose the correct remediation in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. Host discovery without port scanning is nmap -sn <subnet>.
-2. The host that is up but missing from assets.txt is 10.10.20.47. Try: nmap -sV 10.10.20.47
-3. Telnet sends credentials in cleartext. Its well-known port is 23 → submit 23. Banner grab with: nc 10.10.20.47 23
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `nmap -sn 10.10.20.0/24` | Ping sweep: six hosts are up. |
-| 2 | `cat assets.txt` | Five are registered; 10.10.20.47 is not. |
-| 3 | `nmap -sV 10.10.20.47` | FTP 21, Telnet 23, HTTP 80, Modbus 502, unauthenticated VNC 5900. |
-| 4 | `submit 23` | Telnet is the cleartext remote-admin shell. |
-| 5 | `nc 10.10.20.47 23` | Banner confirms a Siemens HMI with factory-default credentials. |
-| 6 | `Remediation r1 → B` | Disable Telnet/FTP/VNC, use SSH/SFTP, change creds, register asset, ACL. |
-
-**Remediation r1:** The HMI exposes Telnet (default creds), FTP, and unauthenticated VNC. What is the BEST first remediation that engineering can apply today?
-
-Answer: **B. Disable Telnet/FTP/VNC, enforce SSH/SFTP with changed credentials, register the asset and restrict access with an OT firewall ACL**
-
-Cleartext protocols (Telnet 23, FTP 21) and unauthenticated VNC are attack surface on an embedded device. Disable unnecessary services, replace them with encrypted alternatives (SSH 22/SFTP), change default credentials, add it to the asset inventory, and enforce segmentation with ACLs. Moving OT onto the corporate LAN breaks segmentation; obscurity (renaming) is not a control; AV is often unsupported on embedded HMIs.
-
-</details>
-
-**Debrief.** You performed scoped discovery (nmap -sn), detected asset drift against the inventory, fingerprinted services (nmap -sV), and verified a cleartext admin channel by banner grabbing. Security+ ties this to: secure protocols (SSH over Telnet, SFTP over FTP), default credentials, unnecessary open ports, asset management, and OT/ICS segmentation.
-
----
-
-## LAB-002
-
-### SSH Brute Force: Who Got In?
-
-- **Domain:** 4.0 Security Operations
-- **Difficulty:** Intermediate · ~15 min
-- **Skills/tools:** grep, auth.log, iptables, brute force
-- **Prompt:** `root@bastion01:/var/log#`
-
-**Scenario.** The SIEM raised "Excessive SSH authentication failures" for the internet-facing bastion host bastion01 at 02:15 UTC. You are on shift. Determine the volume of failures, identify the source, decide whether any login succeeded, and contain the source at the host firewall while the change request for the perimeter is approved.
-
-**Topology**
-
-```text
-   Internet ---> [ edge-fw ] --- tcp/22 NAT ---> bastion01 (10.0.5.10)
-                                                   |
-                                       internal admin VLAN 10.0.5.0/24
-                                       (opsadmin works from 10.0.5.20)
-```
-
-**Artifact: SIEM alert #44817**
-
-```text
-Rule: SSH_BRUTE_FORCE (>20 failures / 5 min / src)
-Host: bastion01  Severity: High
-First seen: 2026-12-01 02:14:41 UTC
-Evidence file staged: /var/log/auth.log
-```
-
-**Evidence files:** `auth.log`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Count failed password attempts in auth.log (grep -c or grep | wc -l). | Command |
-| 2 | Submit the source IP responsible for the brute-force campaign. | Submit |
-| 3 | Determine whether a login succeeded and submit the compromised username. | Submit |
-| 4 | Contain: block the attacker at the host firewall with iptables, then list the rules. | Command |
-| 5 | Pick the best long-term control in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. Built-in tools work on staged files: grep -c "Failed password" auth.log
-2. Find the noisy source: grep "Failed password" auth.log \| awk '{print $(NF-3)}' \| sort \| uniq -c   — or just read the lines.
-3. grep Accepted auth.log reveals deploy logged in from 203.0.113.77. Contain with: iptables -I INPUT -s 203.0.113.77 -j DROP
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `grep -c "Failed password" auth.log` | Counts failed attempts. |
-| 2 | `grep "Failed password" auth.log \| awk '{print $(NF-3)}' \| sort \| uniq -c` | Groups failures by source IP: 203.0.113.77 dominates. |
-| 3 | `submit 203.0.113.77` |  |
-| 4 | `grep Accepted auth.log` | deploy logged in from 203.0.113.77 at 02:15:09. |
-| 5 | `submit deploy` |  |
-| 6 | `iptables -I INPUT -s 203.0.113.77 -j DROP` | Host-level containment. |
-| 7 | `iptables -L -n` | Verify the rule. |
-| 8 | `Remediation r1 → B` | Keys + MFA, fail2ban, least-privilege sudo, rotate creds. |
-
-**Remediation r1:** The deploy account was compromised by password guessing and immediately read /etc/shadow. Which long-term control set BEST prevents a repeat?
-
-Answer: **B. Disable password authentication (key-based + MFA), rate-limit with fail2ban, restrict sudo, and rotate all credentials exposed in /etc/shadow**
-
-Root cause is password-based auth on an internet-facing host. Key-based auth with MFA removes the guessable secret; fail2ban adds rate limiting; least-privilege sudo limits blast radius; and because /etc/shadow was read, every hash on the host must be treated as compromised and rotated. Port changes are obscurity, raising thresholds reduces detection, and huge geo/range blocks are brittle and do not address the root cause.
-
-</details>
-
-**Debrief.** Brute force → successful authentication → privilege use (sudo cat /etc/shadow) is a classic credential attack chain. You quantified it with grep/wc, attributed it, confirmed impact (Accepted password + last), and contained at the host firewall. Exam tie-ins: account lockout & rate limiting, MFA, password spraying vs brute force, indicators in authentication logs, containment phase of IR.
-
----
-
-## LAB-003
-
-### PKI Triage: The Certificate That Fails the Audit
-
-- **Domain:** 1.0 General Security Concepts
-- **Difficulty:** Beginner · ~12 min
-- **Skills/tools:** openssl, PKI, X.509, hashing
-- **Prompt:** `analyst@pki-ws:~/certs$`
-
-**Scenario.** An external PCI ASV scan flagged portal.corp.local with "Weak certificate signature / insufficient key length". The web team copied the deployed certificate (web01.crt) and the CA bundle (chain.pem) to your workstation. Inspect the certificate, document every weakness, and generate a compliant replacement key and CSR for the internal CA.
-
-**Topology**
-
-```text
-  Browser ──TLS──> [ LB vip portal.corp.local:443 ] ──> web01 (nginx)
-                           presents: web01.crt
-  Internal CA hierarchy:  CorpRootCA (offline) ─> CorpIssuingCA-02 (online)
-```
-
-**Evidence files:** `web01.crt`, `chain.pem`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Decode web01.crt in human-readable form with openssl. | Command |
-| 2 | Submit the hashing algorithm used in the signature that makes it non-compliant. | Submit |
-| 3 | Submit the RSA public key length in bits. | Submit |
-| 4 | Generate a replacement private key and CSR (RSA >= 2048 or EC) with openssl req. | Command |
-| 5 | Answer the revocation question in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. openssl x509 -in web01.crt -noout -text prints every field.
-2. Look at "Signature Algorithm" and "Public-Key". SHA-1 is deprecated for signatures; RSA keys must be at least 2048 bits.
-3. openssl req -new -newkey rsa:3072 -nodes -keyout portal.key -out portal.csr -sha256
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `openssl x509 -in web01.crt -noout -text` | Shows sha1WithRSAEncryption and a 1024-bit key. |
-| 2 | `submit sha1` |  |
-| 3 | `submit 1024` |  |
-| 4 | `openssl req -new -newkey rsa:3072 -nodes -keyout portal.key -out portal.csr -sha256` | Compliant key + CSR. |
-| 5 | `Remediation r1 → B` | OCSP with stapling. |
-
-**Remediation r1:** Once the new certificate is installed, the old one must be revoked. Clients should learn its status in near real time without downloading a large list. Which mechanism do you configure?
-
-Answer: **B. OCSP with OCSP stapling on the web server**
-
-OCSP returns the status of a single certificate on demand, and OCSP stapling lets the server attach a signed, time-stamped OCSP response to the TLS handshake, improving privacy and performance. CRLs are periodically published lists (latency + size). Pinning restricts which certs are accepted but is not a revocation mechanism. Key escrow stores keys with a third party for recovery.
-
-</details>
-
-**Debrief.** You decoded an X.509 certificate, spotted a SHA-1 signature and 1024-bit RSA key (both below current baselines), produced a compliant CSR, and chose OCSP stapling for timely revocation. Exam tie-ins: PKI components (CA, RA, CSR, CRL, OCSP), key lengths, hashing collisions, certificate types (SAN, wildcard), and chain of trust.
-
----
-
-## LAB-004
-
-### Hardening a Linux Jump Box
-
-- **Domain:** 3.0 Security Architecture
-- **Difficulty:** Intermediate · ~18 min
-- **Skills/tools:** chmod, find, SUID, sshd_config, hardening
-- **Prompt:** `root@jump01:~#`
-
-**Scenario.** jump01 is being onboarded to the new CIS Level 1 baseline. A pre-audit script returned three failures: sensitive file permissions, an unexpected SUID binary, and an insecure SSH daemon setting. Investigate each finding, fix it in place, and verify. Changes are pre-approved under CHG-20931.
-
-**Topology**
-
-```text
-  Admins (10.0.99.0/24) ──ssh──> jump01 (10.0.1.5) ──ssh──> prod servers
-  Baseline: CIS Ubuntu 22.04 L1   Change: CHG-20931 (approved)
-```
-
-**Artifact: Pre-audit output**
-
-```text
-[FAIL] 6.1.3 Ensure permissions on /etc/shadow are configured
-[FAIL] 6.1.13 Audit SUID executables (unexpected entry)
-[FAIL] 5.2.10 Ensure SSH root login is disabled
-```
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Inspect the current permissions of /etc/shadow. | Command |
-| 2 | Remove "other" read access from /etc/shadow (640 or 600). | Command |
-| 3 | Enumerate all SUID executables on the filesystem. | Command |
-| 4 | Submit the full path of the SUID binary that is not part of the OS baseline. | Submit |
-| 5 | Strip the SUID bit from that binary (preserve the file as evidence). | Command |
-| 6 | Disable SSH root login in sshd_config non-interactively (sed -i). | Command |
-| 7 | Apply the SSH change by restarting the daemon. | Command |
-
-**Hints (−15 XP each)**
-
-1. ls -l /etc/shadow shows the mode string. "r--" in the last triplet means world-readable.
-2. chmod 640 /etc/shadow ; then find / -perm -4000 -type f 2>/dev/null and compare with standard binaries.
-3. chmod u-s /usr/local/bin/backup-helper ; sed -i 's/^PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config ; systemctl restart sshd
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `ls -l /etc/shadow` | -rw-r--r-- is world-readable. |
-| 2 | `chmod 640 /etc/shadow` |  |
-| 3 | `find / -perm -4000 -type f 2>/dev/null` | Lists SUID binaries. |
-| 4 | `submit /usr/local/bin/backup-helper` | Not from any package; spawns bash -p. |
-| 5 | `chmod u-s /usr/local/bin/backup-helper` | Remove SUID, keep file as evidence. |
-| 6 | `sed -i 's/^PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config` |  |
-| 7 | `systemctl restart sshd` |  |
-
-</details>
-
-**Debrief.** Least privilege at the filesystem level (640 on /etc/shadow), removal of unauthorized SUID binaries (a persistence/privilege escalation technique), and disabling direct root SSH are core hardening tasks. Exam tie-ins: secure baselines (CIS), configuration enforcement, change management, permission strings, and evidence preservation during triage.
-
----
-
-## LAB-005
-
-### Beacon Hunt: C2 Traffic from a Finance Server
-
-- **Domain:** 4.0 Security Operations
-- **Difficulty:** Incident Responder · ~22 min
-- **Skills/tools:** netstat, ps, tcpdump, iptables, C2
-- **Prompt:** `root@fin-app02:~#`
-
-**Scenario.** NetFlow analytics flagged fin-app02 (10.0.8.23) for a long-lived outbound session to an IP on a threat-intel blocklist. EDR is not deployed on this legacy Linux server. You have a root shell and a 10-minute packet capture (beacon.pcap) taken by the network team. Identify the malicious process, characterize the beaconing, and contain egress without destroying volatile evidence.
-
-**Topology**
-
-```text
-  fin-app02 (10.0.8.23) ──> core-sw ──> [ egress-fw ] ──> Internet
-        |                                       ↑
-   postgres, java app                    NetFlow sensor (alert source)
-  Threat intel: 185.220.101.0/24 listed as C2 infrastructure (confidence: high)
-```
-
-**Artifact: NetFlow alert**
-
-```text
-src=10.0.8.23 dst=185.220.101.47 dport=4444 proto=TCP duration=03:41:12 bytes_out=81,920 pkts=2,211
-Pattern: periodic small packets ≈ fixed interval
-```
-
-**Evidence files:** `ir-notes.txt`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | List active network connections with owning processes. | Command |
-| 2 | Submit the C2 server IP address. | Submit |
-| 3 | Submit the full on-disk path of the malicious binary. | Submit |
-| 4 | Read beacon.pcap and submit the beacon interval in seconds. | Submit |
-| 5 | Contain: block egress to the C2 IP with an OUTPUT rule (do not kill the process yet). | Command |
-| 6 | Choose the correct next IR step in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. netstat -antp (or ss -tunap) shows connections and PID/program names.
-2. ps aux reveals the binary path for PID 2318. In the pcap, compare consecutive outbound timestamps.
-3. Timestamps are 14:00:01, 14:01:01, 14:02:01 → 60 s. Contain with: iptables -A OUTPUT -d 185.220.101.47 -j DROP
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `netstat -antp` | PID 2318 (kworkerd) → 185.220.101.47:4444. |
-| 2 | `ps aux \| grep kworkerd` | Binary path /tmp/.X11-unix/kworkerd. |
-| 3 | `submit 185.220.101.47` |  |
-| 4 | `submit /tmp/.X11-unix/kworkerd` |  |
-| 5 | `tcpdump -nn -r beacon.pcap` | Outbound packets every 60 s. |
-| 6 | `submit 60` |  |
-| 7 | `iptables -A OUTPUT -d 185.220.101.47 -j DROP` | Contain egress without killing the process. |
-| 8 | `Remediation r1 → B` | Capture memory first, then disk, with chain of custody. |
-
-**Remediation r1:** Egress is blocked. According to the order of volatility, what should happen BEFORE eradication (killing the process and rebuilding the server)?
-
-Answer: **B. Acquire a memory image (e.g., AVML/LiME) and hash it, then image the disk, documenting chain of custody**
-
-Order of volatility: CPU registers/cache → RAM (processes, network state, decrypted keys) → swap → disk → logs/backups. The binary is already marked "(deleted)" in /proc, so the only full copy may be in memory. Capture RAM first, hash it, then image the disk, maintaining chain of custody. Rebooting, deleting, or restoring destroys evidence needed for scoping and lessons learned.
-
-</details>
-
-**Debrief.** You pivoted from a NetFlow alert to process attribution (netstat → ps → /proc), characterized fixed-interval beaconing (a C2 indicator), and contained at the network layer while preserving volatile evidence. Exam tie-ins: IoCs, C2/beaconing, order of volatility, containment vs eradication, chain of custody, and why you avoid "pulling the plug" prematurely.
-
----
-
-## LAB-006
-
-### Web Log Forensics: Injection on the Storefront
-
-- **Domain:** 2.0 Threats, Vulnerabilities, and Mitigations
-- **Difficulty:** Intermediate · ~16 min
-- **Skills/tools:** grep, access.log, SQLi, XSS, WAF
-- **Prompt:** `analyst@soc-ws:~/case-5521$`
-
-**Scenario.** Customer support reports that product pages displayed a strange pop-up yesterday, and the DBA noticed an unusual spike of reads on the users table. You have the Apache access log for the storefront (access.log). Hunt for injection attacks, attribute them, determine the vulnerable parameter, and recommend the correct code-level fix.
-
-**Topology**
-
-```text
-  Internet ──> [ CDN ] ──> [ LB ] ──> web-store01 (Apache + PHP) ──> mysql-01 (users, orders)
-                              access.log staged at ~/case-5521/
-```
-
-**Evidence files:** `access.log`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Search access.log for SQL injection keywords (e.g., UNION, SELECT, ORDER BY) with grep. | Command |
-| 2 | Submit the IP address of the SQL injection attacker. | Submit |
-| 3 | Submit the automated tool identified from the User-Agent. | Submit |
-| 4 | Submit the name of the vulnerable query-string parameter. | Submit |
-| 5 | A second actor attacked search.php. Submit the attack type. | Submit |
-| 6 | Choose the correct primary fix in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. grep -i "union" access.log — URL encoding turns spaces into %20 but keywords stay readable.
-2. The SQLi lines all share the same source IP and a User-Agent that names the tool. The parameter is after "products.php?".
-3. Answers: 198.51.100.23, sqlmap, id. The %3Cscript%3E payload in search.php is reflected Cross-Site Scripting (XSS).
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `grep -i "union" access.log` | UNION-based extraction from 198.51.100.23. |
-| 2 | `submit 198.51.100.23` |  |
-| 3 | `submit sqlmap` | From the User-Agent. |
-| 4 | `submit id` | products.php?id= |
-| 5 | `grep -i "script" access.log` | Reflected XSS from 192.0.2.88 in search.php. |
-| 6 | `submit XSS` |  |
-| 7 | `Remediation r1 → B` | Parameterized queries + allow-list validation. |
-
-**Remediation r1:** The UNION-based dump of the users table returned 482 KB with HTTP 200. Which control MOST directly eliminates this vulnerability class in products.php?
-
-Answer: **B. Rewrite the query using parameterized statements (prepared statements) with server-side input validation**
-
-SQL injection occurs when untrusted input is concatenated into a query. Parameterized queries keep code and data separate so input can never change query structure; validation (allow-list id as integer) adds depth. A WAF and UA blocking are compensating controls that are easily bypassed (UA is attacker-controlled). Encryption at rest does not stop the application from reading and returning data. CAPTCHA does nothing for injection.
-
-</details>
-
-**Debrief.** You identified a full sqlmap kill chain (boolean tests → ORDER BY column enumeration → UNION extraction of credentials) and a separate reflected XSS cookie-theft attempt. Exam tie-ins: injection attacks, XSS, input validation, parameterized queries, WAF as compensating control, and HTTP status codes/response sizes as indicators of data exfiltration.
-
----
-
-## LAB-007
-
-### LOLBin Alert: certutil Pulled a Payload
-
-- **Domain:** 4.0 Security Operations
-- **Difficulty:** Intermediate · ~15 min
-- **Skills/tools:** certutil, findstr, Sysmon, living off the land, Windows
-- **Prompt:** `C:\IR\FIN-LT-114>`
-
-**Scenario.** A Sysmon rule fired on workstation FIN-LT-114: certutil.exe made an outbound HTTP connection. Attackers abuse built-in "living off the land" binaries because they are signed by Microsoft. Review the exported Sysmon events, find out what launched certutil, hash the dropped file, and match it against the threat-intel feed.
-
-**Topology**
-
-```text
-  FIN-LT-114 (10.20.3.114, user: j.ortiz) ──> proxy ──> Internet (45.137.21.9)
-  Mail flow: O365 ──> Outlook ──> attachment "Invoice_Q4.docm"
-```
-
-**Artifact: Sysmon rule hit**
-
-```text
-RuleName: LOLBin_Certutil_Network
-Image: C:\Windows\System32\certutil.exe
-EventID: 3 (NetworkConnect)  DestinationIp: 45.137.21.9:80
-```
-
-**Evidence files:** `sysmon_events.txt`, `ioc_feed.txt`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Search the Sysmon export for certutil activity (findstr or grep). | Command |
-| 2 | Submit the Office process that ultimately spawned the download chain. | Submit |
-| 3 | Hash the dropped file with certutil using SHA256. | Command |
-| 4 | Match the hash against ioc_feed.txt and submit the malware family. | Submit |
-| 5 | Submit the registry value name used for persistence. | Submit |
-| 6 | Choose the correct immediate containment action in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. findstr /i certutil sysmon_events.txt   (grep works too)
-2. Follow ParentImage upward: certutil ← cmd.exe ← ? . Then run: certutil -hashfile C:\Users\Public\svchost.exe SHA256
-3. Parent is WINWORD.EXE (macro). The hash 9c1e7f... maps to AgentTesla in ioc_feed.txt. Persistence: Run key value "NetSvc".
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `findstr /i certutil sysmon_events.txt` | cmd.exe → certutil download chain. |
-| 2 | `submit winword.exe` | ParentImage of cmd.exe is WINWORD.EXE (macro). |
-| 3 | `certutil -hashfile C:\Users\Public\svchost.exe SHA256` | Hash 9c1e7f…d1e. |
-| 4 | `findstr 9c1e7f ioc_feed.txt` | Maps to AgentTesla. |
-| 5 | `submit AgentTesla` |  |
-| 6 | `submit NetSvc` | Run-key value from Sysmon EventID 13. |
-| 7 | `Remediation r1 → B` | EDR isolation, credential reset, IOC blocking. |
-
-**Remediation r1:** AgentTesla is an info-stealer with an active outbound session from FIN-LT-114. What is the BEST immediate action?
-
-Answer: **B. Network-isolate the endpoint via EDR, reset j.ortiz credentials from a clean device, and block 45.137.21.9 + the hash enterprise-wide**
-
-Isolation stops exfiltration while preserving the host for forensics; info-stealers harvest credentials so the account must be reset from a known-clean machine; IOC blocking (IP + hash) protects the rest of the fleet. Deleting the file leaves persistence and stolen creds unaddressed. certutil is a core OS binary; instead restrict it via application control (WDAC/AppLocker) and attack surface reduction rules blocking Office child processes.
-
-</details>
-
-**Debrief.** Macro-enabled document → cmd → certutil -urlcache download → masquerading svchost.exe in a user-writable path → Run-key persistence. You used process lineage, hashing, and threat intel to attribute it. Exam tie-ins: LOLBins, masquerading, IoCs, file integrity hashing, application allow-listing, and EDR isolation.
-
----
-
-## LAB-008
-
-### Perimeter Policy: Build a Default-Deny Host Firewall
-
-- **Domain:** 3.0 Security Architecture
-- **Difficulty:** Intermediate · ~18 min
-- **Skills/tools:** iptables, implicit deny, ACL, segmentation
-- **Prompt:** `root@web-dmz01:~#`
-
-**Scenario.** web-dmz01 was deployed with a wide-open host firewall (policy ACCEPT, no rules). Security Architecture requires a default-deny inbound policy: only HTTPS from anywhere, SSH only from the management subnet 10.0.99.0/24, loopback, and return traffic for established sessions. Build the ruleset in the right order so you do not lock yourself out, then set the default policy.
-
-**Topology**
-
-```text
-  Internet ──443──> [ edge-fw ] ──> web-dmz01 (172.16.10.20)
-  Mgmt VLAN 10.0.99.0/24 ──22──────────────^
-  You are connected via SSH from 10.0.99.14 (do not cut your own session!)
-```
-
-**Artifact: Policy SEC-NET-07**
-
-```text
-Inbound: deny by default
-Allow: tcp/443 any → web tier
-Allow: tcp/22 from 10.0.99.0/24 only
-Allow: loopback, ESTABLISHED/RELATED
-All changes must be verified with iptables -L -n --line-numbers
-```
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | List the current INPUT chain with line numbers. | Command |
-| 2 | Allow ESTABLISHED,RELATED return traffic (state or conntrack match). | Command |
-| 3 | Allow all traffic on the loopback interface. | Command |
-| 4 | Allow inbound HTTPS (tcp/443) from anywhere. | Command |
-| 5 | Allow SSH (tcp/22) only from 10.0.99.0/24. | Command |
-| 6 | Set the INPUT chain default policy to DROP (implicit deny). | Command |
-| 7 | Answer the rule-ordering question in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. iptables -L INPUT -n --line-numbers  shows rule order.
-2. iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT ; iptables -A INPUT -i lo -j ACCEPT
-3. iptables -A INPUT -p tcp --dport 443 -j ACCEPT ; iptables -A INPUT -p tcp -s 10.0.99.0/24 --dport 22 -j ACCEPT ; iptables -P INPUT DROP
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `iptables -L INPUT -n --line-numbers` | Empty chain, policy ACCEPT. |
-| 2 | `iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT` |  |
-| 3 | `iptables -A INPUT -i lo -j ACCEPT` |  |
-| 4 | `iptables -A INPUT -p tcp --dport 443 -j ACCEPT` |  |
-| 5 | `iptables -A INPUT -p tcp -s 10.0.99.0/24 --dport 22 -j ACCEPT` |  |
-| 6 | `iptables -P INPUT DROP` | Only after the allow rules exist. |
-| 7 | `Remediation r1 → B` | First match wins; avoid locking yourself out. |
-
-**Remediation r1:** Why must the SSH allow rule for 10.0.99.0/24 exist BEFORE you run "iptables -P INPUT DROP" on a remote session?
-
-Answer: **B. Rules are evaluated top-down, first match wins; with no matching allow rule your management session falls through to the DROP policy and you lock yourself out**
-
-Firewall ACLs are processed in order and the first matching rule decides; traffic matching nothing hits the default policy (implicit deny). Adding ESTABLISHED/RELATED and the management SSH allow before flipping the policy keeps your session alive. A policy change does not flush rules, and SSH runs over TCP.
-
-</details>
-
-**Debrief.** You converted an allow-all host into a least-privilege, default-deny posture with explicit allow rules, connection tracking, and source-restricted management access. Exam tie-ins: implicit deny, ACL ordering (first match), stateful vs stateless filtering, screened subnets/DMZ, and secure management plane access.
-
----
-
-## LAB-009
-
-### Risk Register: Quantify the Ransomware Exposure
-
-- **Domain:** 5.0 Security Program Management and Oversight
-- **Difficulty:** Beginner · ~14 min
-- **Skills/tools:** SLE, ARO, ALE, risk response, calc
-- **Prompt:** `grc-analyst@risk-ws:~/erp-assessment$`
-
-**Scenario.** The CFO wants a quantitative justification before approving an immutable-backup + EDR bundle for the ERP cluster. Use the asset register, threat intelligence, and vendor quote to compute Single Loss Expectancy (SLE), Annualized Rate of Occurrence (ARO), and Annualized Loss Expectancy (ALE), then recommend a risk response. A built-in calculator is available: calc <expression>.
-
-**Topology**
-
-```text
-  Formulae
-  SLE = Asset Value (AV) × Exposure Factor (EF)
-  ALE = SLE × ARO
-  Control is cost-justified when (ALE before − ALE after) > annual control cost
-```
-
-**Evidence files:** `asset_register.csv`, `threat_intel.txt`, `control_quote.txt`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Review the asset register for the ERP cluster value. | Command |
-| 2 | Submit the SLE in USD (number only). | Submit |
-| 3 | Submit the ARO (as a decimal). | Submit |
-| 4 | Submit the ALE in USD before the control. | Submit |
-| 5 | Choose the cost-justified risk response in the Remediation panel. | Remediation |
-| 6 | Choose how residual risk is formally handled. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. cat asset_register.csv  → ERP asset value is 200,000. threat_intel.txt gives EF and frequency.
-2. SLE = 200000 × 0.40 → calc 200000*0.4 . Once every 2 years means ARO = 1/2.
-3. SLE 80000, ARO 0.5, ALE = 80000 × 0.5 = 40000.
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `cat asset_register.csv` | ERP asset value 200,000. |
-| 2 | `cat threat_intel.txt` | EF 40%, once every 2 years. |
-| 3 | `calc 200000*0.4` | SLE = 80,000. |
-| 4 | `submit 80000` |  |
-| 5 | `submit 0.5` |  |
-| 6 | `submit 40000` | ALE = 80,000 × 0.5. |
-| 7 | `Remediation r1 → B` | Mitigate: 40,000 − 5,000 − 12,000 = 23,000 net benefit. |
-| 8 | `Remediation r2 → B` | Register residual risk with an owner who accepts it. |
-
-**Remediation r1:** With the control, ALE drops to 200,000 × 0.05 × 0.5 = 5,000. The control costs 12,000/yr. What is the correct recommendation?
-
-Answer: **B. Mitigate: buy the control — it reduces ALE by 35,000/yr for 12,000/yr (net benefit 23,000)**
-
-Value of the safeguard = ALE(before) − ALE(after) − annual cost = 40,000 − 5,000 − 12,000 = 23,000 > 0, so mitigation is cost-justified. Avoidance eliminates a business-critical process. Acceptance ignores a positive-ROI control. Transfer (insurance) can complement but does not automatically cost less and does not reduce likelihood.
-
-**Remediation r2:** After mitigation, a residual ALE of 5,000 remains. How should it be handled?
-
-Answer: **B. Document it in the risk register with an owner who formally accepts it within the organization's risk appetite/tolerance**
-
-Residual risk is recorded in the risk register, assigned to a risk owner, and accepted if within risk appetite/tolerance (often via a formal risk acceptance/exception). Zero risk is unattainable; ownership cannot be dumped on a support team.
-
-</details>
-
-**Debrief.** Quantitative risk analysis converts threats into money so leadership can compare controls objectively. Exam tie-ins: SLE/ARO/ALE, EF, risk responses (accept, avoid, mitigate, transfer), risk register, risk owner, risk appetite vs tolerance, and residual vs inherent risk.
-
----
-
-## LAB-010
-
-### Breach Response: Evidence Integrity & Regulatory Clock
-
-- **Domain:** 5.0 Security Program Management and Oversight
-- **Difficulty:** Incident Responder · ~22 min
-- **Skills/tools:** dd, sha256sum, chain of custody, GDPR, breach notification
-- **Prompt:** `forensics@ws01:/cases/IR-2026-118$`
-
-**Scenario.** An attacker exfiltrated a customer export from db-prod-03. Legal has engaged you as the forensic lead and asked two things: (1) produce a defensible disk image whose integrity can be proven in court, and (2) determine how many EU data subjects were affected and the regulatory notification deadline. The suspect disk is attached read-only via a write blocker as /dev/sdb.
-
-**Topology**
-
-```text
-  db-prod-03 disk ──> [ hardware write blocker ] ──> forensic-ws:/dev/sdb (read-only)
-  Evidence store: /cases/IR-2026-118/
-  Breach discovered (awareness): 2026-12-01 16:00 UTC
-```
-
-**Artifact: Chain of custody form (excerpt)**
-
-```text
-Item #1: Seagate 960GB SSD S/N ZA21K9Q4, removed from db-prod-03 by T. Nguyen 2026-12-01 18:05 UTC
-Acquisition hash recorded at seizure (SHA-256):
-7d3f9b21c4e8a05f6b2d1c9e8a7f60b3d2c4e1f9a8b7c6d5e4f3a2b1c0d9e8f7
-Transferred to: forensic lead (you) 2026-12-02 13:30 UTC
-```
-
-**Evidence files:** `exfil_manifest.csv`, `custody.txt`, `legal_memo.txt`
-
-**Objectives**
-
-| # | Objective | Type |
-|---|---|---|
-| 1 | Answer the acquisition-order question in the Remediation panel. | Remediation |
-| 2 | Create a bit-for-bit image of /dev/sdb with dd (or dcfldd/dc3dd). | Command |
-| 3 | Hash the image with SHA-256. | Command |
-| 4 | Compare with the seizure hash in custody.txt and submit "match" or "mismatch". | Submit |
-| 5 | Count the affected EU data subjects in exfil_manifest.csv and submit the number. | Submit |
-| 6 | Submit the GDPR supervisory-authority notification deadline in hours. | Submit |
-| 7 | Answer the accountability question in the Remediation panel. | Remediation |
-
-**Hints (−15 XP each)**
-
-1. Image with: dd if=/dev/sdb of=sdb.img bs=4M conv=noerror,sync status=progress
-2. sha256sum sdb.img and compare the digest with custody.txt. Count EU rows: grep -c ",EU," exfil_manifest.csv
-3. Answers: match, 7, 72.
-
-<details>
-<summary><b>Solution walkthrough (spoilers)</b></summary>
-
-| Step | Command / action | What it shows |
-|---|---|---|
-| 1 | `Remediation r1 → B` | RAM first (order of volatility). |
-| 2 | `dd if=/dev/sdb of=sdb.img bs=4M conv=noerror,sync status=progress` | Bit-for-bit image via write blocker. |
-| 3 | `sha256sum sdb.img` | Same digest as custody.txt. |
-| 4 | `submit match` |  |
-| 5 | `grep -c ",EU," exfil_manifest.csv` | 7 EU rows. |
-| 6 | `submit 7` |  |
-| 7 | `submit 72` | GDPR Art. 33. |
-| 8 | `Remediation r2 → B` | Controller notifies the authority; processor notifies controller. |
-
-**Remediation r1:** The original server is still powered on in the DC (disk already removed is a copy-on-write replica). Following the order of volatility, which artifact should have been collected FIRST on the live server?
-
-Answer: **B. RAM contents (running processes, network connections)**
-
-RFC 3227 order of volatility: CPU cache/registers → routing/ARP/process tables and RAM → temporary file systems/swap → disk → remote logs → archival media. RAM disappears on power loss; disks, SIEM logs and backups persist.
-
-**Remediation r2:** Under GDPR, who is responsible for notifying the supervisory authority, and who must the processor inform?
-
-Answer: **B. The data controller notifies the supervisory authority (within 72h of awareness); processors must notify the controller without undue delay**
-
-Art. 33: the controller notifies the supervisory authority within 72 hours of becoming aware, unless the breach is unlikely to result in a risk to individuals; processors notify the controller without undue delay. Art. 34 covers notifying data subjects when risk is high. Encryption in transit does not help once data was exfiltrated from the database at rest.
-
-</details>
-
-**Debrief.** Defensible forensics depends on write-blocked acquisition, cryptographic hashing that matches the seizure hash, and unbroken chain of custody. Compliance requires knowing the regulatory clock (GDPR Art. 33: 72 hours) and the roles of controller vs processor. Exam tie-ins: legal hold, e-discovery, order of volatility, data subject rights, and breach notification.
+| [LAB-001](labs/domain-2-threats.md#lab-001) | Recon: The Unregistered HMI on the Factory Floor | 2 | Beginner | 12 min |
+| [LAB-002](labs/domain-4-operations.md#lab-002) | SSH Brute Force: Who Got In? | 4 | Intermediate | 15 min |
+| [LAB-003](labs/domain-1-general-concepts.md#lab-003) | PKI Triage: The Certificate That Fails the Audit | 1 | Beginner | 12 min |
+| [LAB-004](labs/domain-3-architecture.md#lab-004) | Hardening a Linux Jump Box | 3 | Intermediate | 18 min |
+| [LAB-005](labs/domain-4-operations.md#lab-005) | Beacon Hunt: C2 Traffic from a Finance Server | 4 | Incident Responder | 22 min |
+| [LAB-006](labs/domain-2-threats.md#lab-006) | Web Log Forensics: Injection on the Storefront | 2 | Intermediate | 16 min |
+| [LAB-007](labs/domain-4-operations.md#lab-007) | LOLBin Alert: certutil Pulled a Payload | 4 | Intermediate | 15 min |
+| [LAB-008](labs/domain-3-architecture.md#lab-008) | Perimeter Policy: Build a Default-Deny Host Firewall | 3 | Intermediate | 18 min |
+| [LAB-009](labs/domain-5-program-management.md#lab-009) | Risk Register: Quantify the Ransomware Exposure | 5 | Beginner | 14 min |
+| [LAB-010](labs/domain-5-program-management.md#lab-010) | Breach Response: Evidence Integrity & Regulatory Clock | 5 | Incident Responder | 22 min |
+| [LAB-011](labs/domain-1-general-concepts.md#lab-011) | PKI Triage: The Certificate That Expired Overnight | 1 | Beginner | 10 min |
+| [LAB-012](labs/domain-1-general-concepts.md#lab-012) | PKI Triage: Legacy SHA-1 Signature | 1 | Beginner | 13 min |
+| [LAB-013](labs/domain-1-general-concepts.md#lab-013) | PKI Triage: A Key Too Short for PCI | 1 | Beginner | 16 min |
+| [LAB-014](labs/domain-1-general-concepts.md#lab-014) | PKI Triage: The MD5-Signed Storefront | 1 | Intermediate | 19 min |
+| [LAB-015](labs/domain-1-general-concepts.md#lab-015) | PKI Triage: Hostname Mismatch After Migration | 1 | Intermediate | 10 min |
+| [LAB-016](labs/domain-1-general-concepts.md#lab-016) | PKI Triage: Self-Signed Git Server | 1 | Intermediate | 13 min |
+| [LAB-017](labs/domain-1-general-concepts.md#lab-017) | PKI Triage: The Missing Intermediate | 1 | Intermediate | 16 min |
+| [LAB-018](labs/domain-1-general-concepts.md#lab-018) | PKI Triage: Deprecated Protocol on Checkout | 1 | Incident Responder | 19 min |
+| [LAB-019](labs/domain-1-general-concepts.md#lab-019) | PKI Triage: Revoked for Key Compromise | 1 | Incident Responder | 10 min |
+| [LAB-020](labs/domain-1-general-concepts.md#lab-020) | PKI Triage: Wrong Certificate Purpose | 1 | Incident Responder | 13 min |
+| [LAB-021](labs/domain-1-general-concepts.md#lab-021) | Password Storage Audit: The MD5-crypt Holdout | 1 | Beginner | 10 min |
+| [LAB-022](labs/domain-1-general-concepts.md#lab-022) | Unsalted Hashes in the Customer Database | 1 | Beginner | 14 min |
+| [LAB-023](labs/domain-1-general-concepts.md#lab-023) | Integrity Check: Tampered Installer on the Mirror | 1 | Beginner | 18 min |
+| [LAB-024](labs/domain-1-general-concepts.md#lab-024) | Identify the Hash Types from a Mixed Dump | 1 | Intermediate | 10 min |
+| [LAB-025](labs/domain-1-general-concepts.md#lab-025) | Release Signing: Which Tarball Is Authentic? | 1 | Intermediate | 14 min |
+| [LAB-026](labs/domain-1-general-concepts.md#lab-026) | Forged Webhook: Validate the HMAC | 1 | Intermediate | 18 min |
+| [LAB-027](labs/domain-1-general-concepts.md#lab-027) | Key Stretching Review: PBKDF2 Iterations | 1 | Intermediate | 10 min |
+| [LAB-028](labs/domain-1-general-concepts.md#lab-028) | NTDS Dump: Legacy LM Hashes Still Stored | 1 | Incident Responder | 14 min |
+| [LAB-029](labs/domain-1-general-concepts.md#lab-029) | Code Signing: The Update That Was Re-Signed | 1 | Incident Responder | 18 min |
+| [LAB-030](labs/domain-1-general-concepts.md#lab-030) | Cipher Suite Audit: Weak Crypto on the Mail Gateway | 1 | Incident Responder | 10 min |
+| [LAB-031](labs/domain-2-threats.md#lab-031) | Recon: Unregistered TELNET Service at Northwind Health | 2 | Beginner | 10 min |
+| [LAB-032](labs/domain-2-threats.md#lab-032) | Recon: Unregistered FTP Service at Contoso Logistics | 2 | Beginner | 13 min |
+| [LAB-033](labs/domain-2-threats.md#lab-033) | Recon: Unregistered HTTP Service at Fabrikam Bank | 2 | Beginner | 16 min |
+| [LAB-034](labs/domain-2-threats.md#lab-034) | Recon: Unregistered MICROSOFT-DS Service at Tailspin Toys | 2 | Intermediate | 10 min |
+| [LAB-035](labs/domain-2-threats.md#lab-035) | Recon: Unregistered LDAP Service at Adatum Energy | 2 | Intermediate | 13 min |
+| [LAB-036](labs/domain-2-threats.md#lab-036) | Recon: Unregistered MS-WBT-SERVER Service at Litware Labs | 2 | Intermediate | 16 min |
+| [LAB-037](labs/domain-2-threats.md#lab-037) | Recon: Unregistered VNC Service at Proseware Insurance | 2 | Intermediate | 10 min |
+| [LAB-038](labs/domain-2-threats.md#lab-038) | Recon: Unregistered MYSQL Service at Woodgrove Retail | 2 | Incident Responder | 13 min |
+| [LAB-039](labs/domain-2-threats.md#lab-039) | Recon: Unregistered REDIS Service at Wide World Importers | 2 | Incident Responder | 16 min |
+| [LAB-040](labs/domain-2-threats.md#lab-040) | Recon: Unregistered HTTP Service at Trey Research | 2 | Incident Responder | 10 min |
+| [LAB-041](labs/domain-2-threats.md#lab-041) | Web Forensics: SQL injection at Tailspin Toys | 2 | Beginner | 12 min |
+| [LAB-042](labs/domain-2-threats.md#lab-042) | Web Forensics: SQL injection at Woodgrove Retail | 2 | Beginner | 15 min |
+| [LAB-043](labs/domain-2-threats.md#lab-043) | Web Forensics: Reflected XSS at Litware Labs | 2 | Beginner | 18 min |
+| [LAB-044](labs/domain-2-threats.md#lab-044) | Web Forensics: Directory traversal at Contoso Logistics | 2 | Intermediate | 12 min |
+| [LAB-045](labs/domain-2-threats.md#lab-045) | Web Forensics: Command injection at Adatum Energy | 2 | Intermediate | 15 min |
+| [LAB-046](labs/domain-2-threats.md#lab-046) | Web Forensics: SSRF at Wide World Importers | 2 | Intermediate | 18 min |
+| [LAB-047](labs/domain-2-threats.md#lab-047) | Web Forensics: Web shell at Proseware Insurance | 2 | Intermediate | 12 min |
+| [LAB-048](labs/domain-2-threats.md#lab-048) | Web Forensics: Directory enumeration at Fabrikam Bank | 2 | Incident Responder | 15 min |
+| [LAB-049](labs/domain-2-threats.md#lab-049) | Web Forensics: LFI at Trey Research | 2 | Incident Responder | 18 min |
+| [LAB-050](labs/domain-2-threats.md#lab-050) | Web Forensics: Stored XSS at Northwind Health | 2 | Incident Responder | 12 min |
+| [LAB-051](labs/domain-2-threats.md#lab-051) | Phishing Triage: BEC wire-transfer request at Fabrikam Bank | 2 | Beginner | 10 min |
+| [LAB-052](labs/domain-2-threats.md#lab-052) | Phishing Triage: Vendor invoice redirection at Contoso Logistics | 2 | Beginner | 13 min |
+| [LAB-053](labs/domain-2-threats.md#lab-053) | Phishing Triage: Credential harvesting at Northwind Health | 2 | Beginner | 16 min |
+| [LAB-054](labs/domain-2-threats.md#lab-054) | Phishing Triage: Payroll diversion at Woodgrove Retail | 2 | Intermediate | 10 min |
+| [LAB-055](labs/domain-2-threats.md#lab-055) | Phishing Triage: Fake file-share notification at Litware Labs | 2 | Intermediate | 13 min |
+| [LAB-056](labs/domain-2-threats.md#lab-056) | Phishing Triage: MFA fatigue / credential harvesting at Adatum Energy | 2 | Intermediate | 16 min |
+| [LAB-057](labs/domain-2-threats.md#lab-057) | Phishing Triage: Gift-card BEC with spoofed From at Tailspin Toys | 2 | Intermediate | 10 min |
+| [LAB-058](labs/domain-2-threats.md#lab-058) | Phishing Triage: Malicious attachment (HTML smuggling) at Proseware Insurance | 2 | Incident Responder | 13 min |
+| [LAB-059](labs/domain-2-threats.md#lab-059) | Phishing Triage: Thread hijack from compromised vendor at Wide World Importers | 2 | Incident Responder | 16 min |
+| [LAB-060](labs/domain-2-threats.md#lab-060) | Phishing Triage: DocuSign-style e-signature lure at Trey Research | 2 | Incident Responder | 10 min |
+| [LAB-061](labs/domain-2-threats.md#lab-061) | Wireless Assessment: Evil twin (open) at Northwind Health | 2 | Beginner | 10 min |
+| [LAB-062](labs/domain-2-threats.md#lab-062) | Wireless Assessment: Legacy WEP at Contoso Logistics | 2 | Beginner | 13 min |
+| [LAB-063](labs/domain-2-threats.md#lab-063) | Wireless Assessment: WPS enabled at Fabrikam Bank | 2 | Beginner | 16 min |
+| [LAB-064](labs/domain-2-threats.md#lab-064) | Wireless Assessment: Deauthentication flood at Tailspin Toys | 2 | Intermediate | 10 min |
+| [LAB-065](labs/domain-2-threats.md#lab-065) | Wireless Assessment: Rogue AP on the LAN at Adatum Energy | 2 | Intermediate | 13 min |
+| [LAB-066](labs/domain-2-threats.md#lab-066) | Wireless Assessment: WPA/TKIP downgrade at Litware Labs | 2 | Intermediate | 16 min |
+| [LAB-067](labs/domain-2-threats.md#lab-067) | Wireless Assessment: Evil twin with captive portal at Proseware Insurance | 2 | Intermediate | 10 min |
+| [LAB-068](labs/domain-2-threats.md#lab-068) | Wireless Assessment: Default-configured consumer AP at Woodgrove Retail | 2 | Incident Responder | 13 min |
+| [LAB-069](labs/domain-2-threats.md#lab-069) | Wireless Assessment: KARMA / probe-response attack at Wide World Importers | 2 | Incident Responder | 16 min |
+| [LAB-070](labs/domain-2-threats.md#lab-070) | Wireless Assessment: PMKID / weak PSK exposure at Trey Research | 2 | Incident Responder | 10 min |
+| [LAB-071](labs/domain-3-architecture.md#lab-071) | Hardening: ehr-jump01 vs CIS Ubuntu 22.04 L1 | 3 | Beginner | 20 min |
+| [LAB-072](labs/domain-3-architecture.md#lab-072) | Hardening: wms-app02 vs Internal Linux Baseline v4 | 3 | Beginner | 20 min |
+| [LAB-073](labs/domain-3-architecture.md#lab-073) | Hardening: atm-gw01 vs PCI Hardening Standard | 3 | Beginner | 16 min |
+| [LAB-074](labs/domain-3-architecture.md#lab-074) | Hardening: shop-web03 vs Web Tier Baseline | 3 | Intermediate | 20 min |
+| [LAB-075](labs/domain-3-architecture.md#lab-075) | Hardening: hist-gw vs OT Linux Baseline | 3 | Intermediate | 20 min |
+| [LAB-076](labs/domain-3-architecture.md#lab-076) | Hardening: ci-runner07 vs Build Infrastructure Standard | 3 | Intermediate | 20 min |
+| [LAB-077](labs/domain-3-architecture.md#lab-077) | Hardening: claims-db02 vs Database Server Baseline | 3 | Intermediate | 20 min |
+| [LAB-078](labs/domain-3-architecture.md#lab-078) | Hardening: pos-hub01 vs PCI DSS 4.0 Req. 2 | 3 | Incident Responder | 20 min |
+| [LAB-079](labs/domain-3-architecture.md#lab-079) | Hardening: edi-gw vs Internet-Facing Host Standard | 3 | Incident Responder | 24 min |
+| [LAB-080](labs/domain-3-architecture.md#lab-080) | Hardening: lims-web vs NIST 800-53 CM-7 Least Functionality | 3 | Incident Responder | 20 min |
+| [LAB-081](labs/domain-3-architecture.md#lab-081) | Firewall Build: Default-Deny for the Mail relay | 3 | Beginner | 20 min |
+| [LAB-082](labs/domain-3-architecture.md#lab-082) | Firewall Build: Default-Deny for the Internal DNS resolver | 3 | Beginner | 18 min |
+| [LAB-083](labs/domain-3-architecture.md#lab-083) | Firewall Build: Default-Deny for the PostgreSQL database | 3 | Beginner | 16 min |
+| [LAB-084](labs/domain-3-architecture.md#lab-084) | Firewall Build: Default-Deny for the Public web server | 3 | Intermediate | 18 min |
+| [LAB-085](labs/domain-3-architecture.md#lab-085) | Firewall Build: Default-Deny for the WireGuard VPN gateway | 3 | Intermediate | 16 min |
+| [LAB-086](labs/domain-3-architecture.md#lab-086) | Firewall Build: Default-Deny for the Domain controller | 3 | Intermediate | 20 min |
+| [LAB-087](labs/domain-3-architecture.md#lab-087) | Firewall Build: Default-Deny for the Central log collector | 3 | Intermediate | 18 min |
+| [LAB-088](labs/domain-3-architecture.md#lab-088) | Firewall Build: Default-Deny for the Internal NTP server | 3 | Incident Responder | 16 min |
+| [LAB-089](labs/domain-3-architecture.md#lab-089) | Firewall Build: Default-Deny for the SMB file server | 3 | Incident Responder | 16 min |
+| [LAB-090](labs/domain-3-architecture.md#lab-090) | Firewall Build: Default-Deny for the Monitored appliance (SNMPv3) | 3 | Incident Responder | 16 min |
+| [LAB-091](labs/domain-3-architecture.md#lab-091) | Cloud Review: Public S3 Bucket with Patient Exports | 3 | Beginner | 12 min |
+| [LAB-092](labs/domain-3-architecture.md#lab-092) | Cloud Review: SSH Open to the Internet in a Security Group | 3 | Beginner | 15 min |
+| [LAB-093](labs/domain-3-architecture.md#lab-093) | Cloud Review: Root Account Without MFA | 3 | Beginner | 18 min |
+| [LAB-094](labs/domain-3-architecture.md#lab-094) | Cloud Review: Over-Privileged CI User | 3 | Intermediate | 12 min |
+| [LAB-095](labs/domain-3-architecture.md#lab-095) | Cloud Review: CloudTrail Logging Stopped | 3 | Intermediate | 15 min |
+| [LAB-096](labs/domain-3-architecture.md#lab-096) | Cloud Review: Unencrypted EBS Volumes | 3 | Intermediate | 18 min |
+| [LAB-097](labs/domain-3-architecture.md#lab-097) | Cloud Review: IMDSv1 Allowed on Web Instances | 3 | Intermediate | 12 min |
+| [LAB-098](labs/domain-3-architecture.md#lab-098) | Cloud Review: Stale Access Keys | 3 | Incident Responder | 15 min |
+| [LAB-099](labs/domain-3-architecture.md#lab-099) | Cloud Review: KMS Key Policy Allows Any Account | 3 | Incident Responder | 18 min |
+| [LAB-100](labs/domain-3-architecture.md#lab-100) | Cloud Review: RDS Snapshot Shared Publicly | 3 | Incident Responder | 12 min |
+| [LAB-101](labs/domain-4-operations.md#lab-101) | Brute Force against sftp01 (SSH) | 4 | Beginner | 12 min |
+| [LAB-102](labs/domain-4-operations.md#lab-102) | Brute Force against portal01 (WEB) | 4 | Beginner | 15 min |
+| [LAB-103](labs/domain-4-operations.md#lab-103) | Brute Force against TS-BRANCH03 (RDP) | 4 | Beginner | 18 min |
+| [LAB-104](labs/domain-4-operations.md#lab-104) | Password Spray against git01 (SSH) | 4 | Intermediate | 12 min |
+| [LAB-105](labs/domain-4-operations.md#lab-105) | Password Spray against owa (WEB) | 4 | Intermediate | 15 min |
+| [LAB-106](labs/domain-4-operations.md#lab-106) | Brute Force against jump02 (SSH) | 4 | Intermediate | 18 min |
+| [LAB-107](labs/domain-4-operations.md#lab-107) | Password Spray against RDS-CLAIMS (RDP) | 4 | Intermediate | 12 min |
+| [LAB-108](labs/domain-4-operations.md#lab-108) | Brute Force against vpn-portal (WEB) | 4 | Incident Responder | 15 min |
+| [LAB-109](labs/domain-4-operations.md#lab-109) | Password Spray against edi-sftp (SSH) | 4 | Incident Responder | 18 min |
+| [LAB-110](labs/domain-4-operations.md#lab-110) | Brute Force against TS-LAB (RDP) | 4 | Incident Responder | 12 min |
+| [LAB-111](labs/domain-4-operations.md#lab-111) | Beacon Hunt: dbus-daemon-x on pacs-02 | 4 | Beginner | 14 min |
+| [LAB-112](labs/domain-4-operations.md#lab-112) | Beacon Hunt: kthreadd2 on wms-01 | 4 | Beginner | 18 min |
+| [LAB-113](labs/domain-4-operations.md#lab-113) | Beacon Hunt: systemd-resolve on swift-gw | 4 | Beginner | 22 min |
+| [LAB-114](labs/domain-4-operations.md#lab-114) | Beacon Hunt: php-fpm7 on shop-web02 | 4 | Intermediate | 14 min |
+| [LAB-115](labs/domain-4-operations.md#lab-115) | Beacon Hunt: crond-update on hist-01 | 4 | Intermediate | 18 min |
+| [LAB-116](labs/domain-4-operations.md#lab-116) | Beacon Hunt: node-agent on build-02 | 4 | Intermediate | 22 min |
+| [LAB-117](labs/domain-4-operations.md#lab-117) | Beacon Hunt: java-update on claims-app | 4 | Intermediate | 14 min |
+| [LAB-118](labs/domain-4-operations.md#lab-118) | Beacon Hunt: mysqld_helper on pos-db | 4 | Incident Responder | 18 min |
+| [LAB-119](labs/domain-4-operations.md#lab-119) | Beacon Hunt: sshd-keygen on edi-gw | 4 | Incident Responder | 22 min |
+| [LAB-120](labs/domain-4-operations.md#lab-120) | Beacon Hunt: python3.11-ext on lims-app | 4 | Incident Responder | 14 min |
+| [LAB-121](labs/domain-4-operations.md#lab-121) | LOLBin Alert: bitsadmin on NW-RN-042 | 4 | Beginner | 12 min |
+| [LAB-122](labs/domain-4-operations.md#lab-122) | LOLBin Alert: mshta on CL-DISP-07 | 4 | Beginner | 15 min |
+| [LAB-123](labs/domain-4-operations.md#lab-123) | LOLBin Alert: regsvr32 on FB-TELLER-11 | 4 | Beginner | 18 min |
+| [LAB-124](labs/domain-4-operations.md#lab-124) | LOLBin Alert: rundll32 on TT-MKT-03 | 4 | Intermediate | 12 min |
+| [LAB-125](labs/domain-4-operations.md#lab-125) | LOLBin Alert: powershell on AE-ENG-21 | 4 | Intermediate | 15 min |
+| [LAB-126](labs/domain-4-operations.md#lab-126) | LOLBin Alert: msiexec on LW-DEV-88 | 4 | Intermediate | 18 min |
+| [LAB-127](labs/domain-4-operations.md#lab-127) | LOLBin Alert: wmic on PI-ADJ-15 | 4 | Intermediate | 12 min |
+| [LAB-128](labs/domain-4-operations.md#lab-128) | LOLBin Alert: certutil on WG-MGR-02 | 4 | Incident Responder | 15 min |
+| [LAB-129](labs/domain-4-operations.md#lab-129) | LOLBin Alert: installutil on WWI-FIN-04 | 4 | Incident Responder | 18 min |
+| [LAB-130](labs/domain-4-operations.md#lab-130) | LOLBin Alert: schtasks on TR-SCI-33 | 4 | Incident Responder | 12 min |
+| [LAB-131](labs/domain-4-operations.md#lab-131) | DNS Tunneling: Exfil via cdn-telemetry.net | 4 | Beginner | 12 min |
+| [LAB-132](labs/domain-4-operations.md#lab-132) | DNS Tunneling: Exfil via updates-ms.org | 4 | Beginner | 15 min |
+| [LAB-133](labs/domain-4-operations.md#lab-133) | DNS Tunneling: Exfil via fbk-analytics.com | 4 | Beginner | 18 min |
+| [LAB-134](labs/domain-4-operations.md#lab-134) | DNS Tunneling: Exfil via img-cache.io | 4 | Intermediate | 12 min |
+| [LAB-135](labs/domain-4-operations.md#lab-135) | DNS Tunneling: Exfil via grid-status.info | 4 | Intermediate | 15 min |
+| [LAB-136](labs/domain-4-operations.md#lab-136) | DNS Tunneling: Exfil via pkg-mirror.dev | 4 | Intermediate | 18 min |
+| [LAB-137](labs/domain-4-operations.md#lab-137) | DNS Tunneling: Exfil via claimscheck.net | 4 | Intermediate | 12 min |
+| [LAB-138](labs/domain-4-operations.md#lab-138) | DNS Tunneling: Exfil via pos-metrics.xyz | 4 | Incident Responder | 15 min |
+| [LAB-139](labs/domain-4-operations.md#lab-139) | DNS Tunneling: Exfil via ship-track.top | 4 | Incident Responder | 18 min |
+| [LAB-140](labs/domain-4-operations.md#lab-140) | DNS Tunneling: Exfil via genome-sync.org | 4 | Incident Responder | 12 min |
+| [LAB-141](labs/domain-4-operations.md#lab-141) | Event Log Hunt: Pass-the-hash at Northwind Health | 4 | Beginner | 12 min |
+| [LAB-142](labs/domain-4-operations.md#lab-142) | Event Log Hunt: PsExec remote service execution at Contoso Logistics | 4 | Beginner | 16 min |
+| [LAB-143](labs/domain-4-operations.md#lab-143) | Event Log Hunt: RDP lateral movement at Fabrikam Bank | 4 | Beginner | 20 min |
+| [LAB-144](labs/domain-4-operations.md#lab-144) | Event Log Hunt: WMI remote execution at Tailspin Toys | 4 | Intermediate | 12 min |
+| [LAB-145](labs/domain-4-operations.md#lab-145) | Event Log Hunt: Kerberoasting at Adatum Energy | 4 | Intermediate | 16 min |
+| [LAB-146](labs/domain-4-operations.md#lab-146) | Event Log Hunt: AS-REP roasting at Litware Labs | 4 | Intermediate | 20 min |
+| [LAB-147](labs/domain-4-operations.md#lab-147) | Event Log Hunt: DCSync at Proseware Insurance | 4 | Intermediate | 12 min |
+| [LAB-148](labs/domain-4-operations.md#lab-148) | Event Log Hunt: Remote scheduled task at Woodgrove Retail | 4 | Incident Responder | 16 min |
+| [LAB-149](labs/domain-4-operations.md#lab-149) | Event Log Hunt: Password spraying against the DC at Wide World Importers | 4 | Incident Responder | 20 min |
+| [LAB-150](labs/domain-4-operations.md#lab-150) | Event Log Hunt: Golden ticket at Trey Research | 4 | Incident Responder | 12 min |
+| [LAB-151](labs/domain-4-operations.md#lab-151) | Vuln Triage: Prioritize Northwind Health's Critical Findings | 4 | Beginner | 12 min |
+| [LAB-152](labs/domain-4-operations.md#lab-152) | Vuln Triage: Prioritize Contoso Logistics's Critical Findings | 4 | Beginner | 15 min |
+| [LAB-153](labs/domain-4-operations.md#lab-153) | Vuln Triage: Prioritize Fabrikam Bank's Critical Findings | 4 | Beginner | 18 min |
+| [LAB-154](labs/domain-4-operations.md#lab-154) | Vuln Triage: Prioritize Tailspin Toys's Critical Findings | 4 | Intermediate | 12 min |
+| [LAB-155](labs/domain-4-operations.md#lab-155) | Vuln Triage: Prioritize Adatum Energy's Critical Findings | 4 | Intermediate | 15 min |
+| [LAB-156](labs/domain-4-operations.md#lab-156) | Vuln Triage: Prioritize Litware Labs's Critical Findings | 4 | Intermediate | 18 min |
+| [LAB-157](labs/domain-4-operations.md#lab-157) | Vuln Triage: Prioritize Proseware Insurance's Critical Findings | 4 | Intermediate | 12 min |
+| [LAB-158](labs/domain-4-operations.md#lab-158) | Vuln Triage: Prioritize Woodgrove Retail's Critical Findings | 4 | Incident Responder | 15 min |
+| [LAB-159](labs/domain-4-operations.md#lab-159) | Vuln Triage: Prioritize Wide World Importers's Critical Findings | 4 | Incident Responder | 18 min |
+| [LAB-160](labs/domain-4-operations.md#lab-160) | Vuln Triage: Prioritize Trey Research's Critical Findings | 4 | Incident Responder | 12 min |
+| [LAB-161](labs/domain-5-program-management.md#lab-161) | Risk Analysis: Ransomware outage vs EHR platform | 5 | Beginner | 10 min |
+| [LAB-162](labs/domain-5-program-management.md#lab-162) | Risk Analysis: Laptop theft vs driver laptops (per device incl. data) | 5 | Beginner | 13 min |
+| [LAB-163](labs/domain-5-program-management.md#lab-163) | Risk Analysis: Card skimming vs ATM cash + card replacement exposure | 5 | Beginner | 16 min |
+| [LAB-164](labs/domain-5-program-management.md#lab-164) | Risk Analysis: DDoS vs web store revenue (per outage) | 5 | Intermediate | 10 min |
+| [LAB-165](labs/domain-5-program-management.md#lab-165) | Risk Analysis: Flood vs riverside substation | 5 | Intermediate | 13 min |
+| [LAB-166](labs/domain-5-program-management.md#lab-166) | Risk Analysis: Insider leak vs proprietary source code | 5 | Intermediate | 16 min |
+| [LAB-167](labs/domain-5-program-management.md#lab-167) | Risk Analysis: Fraudulent claims vs claims payout budget (per fraud wave) | 5 | Intermediate | 10 min |
+| [LAB-168](labs/domain-5-program-management.md#lab-168) | Risk Analysis: Payment card breach vs cardholder data environment | 5 | Incident Responder | 13 min |
+| [LAB-169](labs/domain-5-program-management.md#lab-169) | Risk Analysis: Exploitation of unsupported OS vs legacy EDI server | 5 | Incident Responder | 16 min |
+| [LAB-170](labs/domain-5-program-management.md#lab-170) | Risk Analysis: IoT sensor tampering vs biobank freezer samples | 5 | Incident Responder | 10 min |
+| [LAB-171](labs/domain-5-program-management.md#lab-171) | Breach Response: GDPR Art. 33 clock at Northwind Health (EU clinics) | 5 | Beginner | 14 min |
+| [LAB-172](labs/domain-5-program-management.md#lab-172) | Breach Response: HIPAA Breach Notification Rule clock at Northwind Health (US hospitals) | 5 | Beginner | 17 min |
+| [LAB-173](labs/domain-5-program-management.md#lab-173) | Breach Response: SEC Form 8-K Item 1.05 clock at Fabrikam Bank (US-listed) | 5 | Beginner | 20 min |
+| [LAB-174](labs/domain-5-program-management.md#lab-174) | Breach Response: NYDFS 23 NYCRR 500.17 clock at Tailspin Toys (NY-licensed lender arm) | 5 | Intermediate | 14 min |
+| [LAB-175](labs/domain-5-program-management.md#lab-175) | Breach Response: CERT-In Directions (2022) clock at Adatum Energy (India operations) | 5 | Intermediate | 17 min |
+| [LAB-176](labs/domain-5-program-management.md#lab-176) | Breach Response: Australian NDB scheme clock at Litware Labs (Australia) | 5 | Intermediate | 20 min |
+| [LAB-177](labs/domain-5-program-management.md#lab-177) | Breach Response: UK GDPR Art. 33 clock at Proseware Insurance (UK) | 5 | Intermediate | 14 min |
+| [LAB-178](labs/domain-5-program-management.md#lab-178) | Breach Response: Singapore PDPA clock at Woodgrove Retail (Singapore) | 5 | Incident Responder | 17 min |
+| [LAB-179](labs/domain-5-program-management.md#lab-179) | Breach Response: LGPD (ANPD Resolution 15/2024) clock at Wide World Importers (Brazil) | 5 | Incident Responder | 20 min |
+| [LAB-180](labs/domain-5-program-management.md#lab-180) | Breach Response: HIPAA Breach Notification Rule clock at Trey Research (US research hospital) | 5 | Incident Responder | 14 min |
+| [LAB-181](labs/domain-5-program-management.md#lab-181) | Access Recertification: Leavers & Privilege Creep at Northwind Health | 5 | Beginner | 12 min |
+| [LAB-182](labs/domain-5-program-management.md#lab-182) | Access Recertification: Leavers & Privilege Creep at Contoso Logistics | 5 | Beginner | 15 min |
+| [LAB-183](labs/domain-5-program-management.md#lab-183) | Access Recertification: Leavers & Privilege Creep at Fabrikam Bank | 5 | Beginner | 18 min |
+| [LAB-184](labs/domain-5-program-management.md#lab-184) | Access Recertification: Leavers & Privilege Creep at Tailspin Toys | 5 | Intermediate | 12 min |
+| [LAB-185](labs/domain-5-program-management.md#lab-185) | Access Recertification: Leavers & Privilege Creep at Adatum Energy | 5 | Intermediate | 15 min |
+| [LAB-186](labs/domain-5-program-management.md#lab-186) | Access Recertification: Leavers & Privilege Creep at Litware Labs | 5 | Intermediate | 18 min |
+| [LAB-187](labs/domain-5-program-management.md#lab-187) | Access Recertification: Leavers & Privilege Creep at Proseware Insurance | 5 | Intermediate | 12 min |
+| [LAB-188](labs/domain-5-program-management.md#lab-188) | Access Recertification: Leavers & Privilege Creep at Woodgrove Retail | 5 | Incident Responder | 15 min |
+| [LAB-189](labs/domain-5-program-management.md#lab-189) | Access Recertification: Leavers & Privilege Creep at Wide World Importers | 5 | Incident Responder | 18 min |
+| [LAB-190](labs/domain-5-program-management.md#lab-190) | Access Recertification: Leavers & Privilege Creep at Trey Research | 5 | Incident Responder | 12 min |
+| [LAB-191](labs/domain-5-program-management.md#lab-191) | Continuity Check: RPO/RTO for the EHR database (Northwind Health) | 5 | Beginner | 10 min |
+| [LAB-192](labs/domain-5-program-management.md#lab-192) | Continuity Check: RPO/RTO for the warehouse management (Contoso Logistics) | 5 | Beginner | 13 min |
+| [LAB-193](labs/domain-5-program-management.md#lab-193) | Continuity Check: RPO/RTO for the core banking ledger (Fabrikam Bank) | 5 | Beginner | 16 min |
+| [LAB-194](labs/domain-5-program-management.md#lab-194) | Continuity Check: RPO/RTO for the web store catalog (Tailspin Toys) | 5 | Intermediate | 10 min |
+| [LAB-195](labs/domain-5-program-management.md#lab-195) | Continuity Check: RPO/RTO for the SCADA historian (Adatum Energy) | 5 | Intermediate | 13 min |
+| [LAB-196](labs/domain-5-program-management.md#lab-196) | Continuity Check: RPO/RTO for the Git + CI artifacts (Litware Labs) | 5 | Intermediate | 16 min |
+| [LAB-197](labs/domain-5-program-management.md#lab-197) | Continuity Check: RPO/RTO for the claims platform (Proseware Insurance) | 5 | Intermediate | 10 min |
+| [LAB-198](labs/domain-5-program-management.md#lab-198) | Continuity Check: RPO/RTO for the POS back office (Woodgrove Retail) | 5 | Incident Responder | 13 min |
+| [LAB-199](labs/domain-5-program-management.md#lab-199) | Continuity Check: RPO/RTO for the EDI gateway (Wide World Importers) | 5 | Incident Responder | 16 min |
+| [LAB-200](labs/domain-5-program-management.md#lab-200) | Continuity Check: RPO/RTO for the LIMS (Trey Research) | 5 | Incident Responder | 10 min |
